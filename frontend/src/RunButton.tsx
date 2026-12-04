@@ -1,8 +1,9 @@
 import { Action, Commit, Executable, Service } from "./types";
-import { Button } from '@mantine/core';
+import { ActionIcon, Button, Tooltip } from '@mantine/core';
 import { IconRocket } from "@tabler/icons-react";
 import React, { Dispatch, useEffect, useState } from 'react';
 import { generateName, getServiceUrl } from "./util";
+import { t } from './translations';
 
 interface RunButtonProps {
   commit: Commit;
@@ -10,9 +11,11 @@ interface RunButtonProps {
   services: Service[];
   executables: Executable[];
   dispatch: Dispatch<Action>;
+  // always show the label, also when an environment is already running
+  full?: boolean;
 }
 
-export function RunButton({ commit, words, services, executables, dispatch }: RunButtonProps) {
+export function RunButton({ commit, words, services, executables, dispatch, full }: RunButtonProps) {
   const [name, setName] = useState(generateName(words));
   const [loading, setLoading] = useState(false);
 
@@ -36,7 +39,7 @@ export function RunButton({ commit, words, services, executables, dispatch }: Ru
         color="gray"
         disabled
       >
-        Executable not found
+        {t('notFound')}
       </Button>
     );
   }
@@ -50,6 +53,17 @@ export function RunButton({ commit, words, services, executables, dispatch }: Ru
     });
   }
 
+  // next to an open button, only the icon is shown
+  if (!full && services.some((s) => s.executable.triggerHash === commit.hash && s.state === 'running')) {
+    return (
+      <Tooltip label={t('start')}>
+        <ActionIcon size={36} w={48} color="darkblue" onClick={onclick} loading={loading} aria-label={t('start')}>
+          <IconRocket size="24" />
+        </ActionIcon>
+      </Tooltip>
+    );
+  }
+
   return (
     <Button
       leftSection={<IconRocket size="24" />}
@@ -57,7 +71,7 @@ export function RunButton({ commit, words, services, executables, dispatch }: Ru
       onClick={onclick}
       loading={loading}
     >
-      Create new
+      {t('start')}
     </Button>
   );
 }

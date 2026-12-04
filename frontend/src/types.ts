@@ -25,13 +25,14 @@ export interface Release {
   url: string;
   tagName: string,
   createdAt: string;
+  description?: string | null;
+  isPrerelease: boolean;
   commit: Commit;
 }
 
-export interface Assignee {
+export interface Author {
   avatarUrl: string,
   login: string,
-  name?: string,
 }
 
 export interface Pull {
@@ -39,13 +40,13 @@ export interface Pull {
   createdAt: string,
   isDraft: boolean,
   title: string,
-  url: string,
-  assignees: Assignee[],
+  author?: Author | null,
   status: WorkflowStatus,
   commit: Commit,
 }
 
 export interface GitHubState {
+  defaultBranch: string,
   commits: Commit[],
   branches: Branch[],
   releases: Release[],
@@ -56,6 +57,10 @@ export interface State {
   isAdmin: boolean,
   user: User,
   title: string;
+  intro: string;
+  introLinkText: string;
+  introLinkUrl: string;
+  pullsDescription: string;
   words: string[];
   github: GitHubState;
   githubLoading: boolean;
@@ -93,6 +98,10 @@ export type Action = {
   isAdmin: boolean,
   user: User,
   title: string,
+  intro: string,
+  introLinkText: string,
+  introLinkUrl: string,
+  pullsDescription: string,
   executables: Executable[],
   baseUrl: string,
   words: string[],
