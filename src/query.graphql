@@ -1,6 +1,7 @@
 query {
   repository(owner: "$owner", name: "$name") {
     defaultBranchRef{
+      name
       target{
         ... on Commit{
           history(first:1){
@@ -29,6 +30,8 @@ query {
           url
           tagName
           createdAt
+          description
+          isPrerelease
           tagCommit {
           	oid
             authoredDate
@@ -46,6 +49,10 @@ query {
           number
           title
           isDraft
+          author {
+            login
+            avatarUrl
+          }
           assignees(first: 10) {
             edges {
               node {

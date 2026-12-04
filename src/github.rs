@@ -40,6 +40,8 @@ pub struct Release {
     url: String,
     tag_name: String,
     created_at: DateTime<Utc>,
+    description: Option<String>,
+    is_prerelease: bool,
     commit: Commit,
 }
 
@@ -65,6 +67,8 @@ pub struct Pull {
     created_at: DateTime<Utc>,
     is_draft: bool,
     title: String,
+    // None when the author's account was deleted
+    author: Option<Assignee>,
     assignees: Vec<Assignee>,
     status: WorkflowStatus,
     commit: Commit,
@@ -104,6 +108,7 @@ impl GitHubStateManager {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GitHubState {
+    default_branch: String,
     commits: Vec<Commit>,
     branches: Vec<Branch>,
     releases: Vec<Release>,
@@ -164,6 +169,8 @@ impl GitHubState {
         let mut commits = Vec::new();
         let mut branches = Vec::new();
 
+        let default_branch = root.data.repository.default_branch_ref.name;
+
         for edge in root.data.repository.default_branch_ref.target.history.edges {
             let node = edge.node;
 
@@ -209,6 +216,8 @@ impl GitHubState {
                 url: node.url,
                 created_at: node.created_at,
                 tag_name: node.tag_name,
+                description: node.description,
+                is_prerelease: node.is_prerelease,
                 commit: Commit {
                     date: commit.authored_date,
                     hash: commit.oid,
@@ -238,6 +247,7 @@ impl GitHubState {
                     created_at: node.created_at,
                     is_draft: node.is_draft,
                     title: node.title,
+                    author: node.author,
                     status: status_check_rollup.state,
                     assignees,
                     commit: Commit {
@@ -253,6 +263,7 @@ impl GitHubState {
         }
 
         Ok(GitHubState {
+            default_branch,
             commits,
             branches,
             releases,
@@ -294,6 +305,7 @@ structstruck::strike! {
         data: struct Data {
             repository: struct Repository {
                 default_branch_ref: struct DefaultBranchRefs {
+                    name: String,
                     target: struct DefaultBranchTarget {
                         history: struct DefaultBranchHistory {
                             edges: Vec<struct BranchEdge {
@@ -322,6 +334,8 @@ structstruck::strike! {
                             name: String,
                             url: String,
                             tag_name: String,
+                            description: Option<String>,
+                            is_prerelease: bool,
                             tag_commit: struct TagCommit {
                                 oid: CommitHash,
                                 authored_date: DateTime<Utc>,
@@ -336,6 +350,7 @@ structstruck::strike! {
                             is_draft: bool,
                             number: i64,
                             title: String,
+                            author: Option<Assignee>,
                             assignees: struct AssigneesEdges {
                                 edges: Vec<struct AssigneesEdge {
                                     node: Assignee,
@@ -412,7 +427,7 @@ mod tests {
         let root: GraphRoot = serde_json::from_value(serde_json::json!({
             "data": {
                 "repository": {
-                    "defaultBranchRef": { "target": { "history": { "edges": [] } } },
+                    "defaultBranchRef": { "name": "main", "target": { "history": { "edges": [] } } },
                     "branch_0": {
                         "name": "develop",
                         "target": {

@@ -1,4 +1,4 @@
-import { Anchor, Avatar, Badge, Button, Card, Flex, Loader, Text, Table, Title, Tooltip, Box } from '@mantine/core';
+import { ActionIcon, Anchor, Avatar, Badge, Flex, Loader, Text, Table, Tooltip } from '@mantine/core';
 import { Action, Pull, State, WorkflowStatus } from "./types";
 import { RunButton } from './RunButton';
 import React, { Dispatch } from 'react';
@@ -6,9 +6,9 @@ import { IconAlertTriangle, IconCheck, IconRefresh } from '@tabler/icons-react';
 import DateTime from './DateTime';
 import CommitHash from './CommitHash';
 import { OpenButton } from './OpenButton';
-import { PullRequest } from './PullRequest';
 import { statusColor } from './util';
-import { useMediaQuery } from '@mantine/hooks';
+import Section from './Section';
+import { t } from './translations';
 
 interface PullTableProps {
   state: State;
@@ -18,10 +18,10 @@ interface PullTableProps {
 function statusIcon(status: WorkflowStatus) {
   switch (status) {
     case 'SUCCESS':
-      return <IconCheck size={14} />;
+      return <IconCheck size={10} />;
     case 'FAILURE':
     case 'ERROR':
-      return <IconAlertTriangle size={14} />;
+      return <IconAlertTriangle size={10} />;
     case 'PENDING':
     case 'EXPECTED':
       return <Loader color={statusColor(status)} size={10} />;
@@ -29,35 +29,34 @@ function statusIcon(status: WorkflowStatus) {
 }
 
 export function PullTable({ state, dispatch }: PullTableProps) {
-  const isMobile = useMediaQuery(`(max-width: 768px)`);
-
   return (
-    <Card withBorder mt="lg">
-      <Flex justify="space-between">
-        <Flex gap="md">
-          <Title order={2} mb="md">
-            Pull requests
-          </Title>
-          <Badge size="xl" variant="light">{state.github.pulls.length}</Badge>
-        </Flex>
-        <Button
-          leftSection={<IconRefresh size={14} />}
-          onClick={() => dispatch({ type: 'github_refresh' })}
-          loading={state.githubLoading}
-          variant="outline"
-        >
-          Sync pull requests
-        </Button>
-      </Flex>
-      <Table verticalSpacing="xs" horizontalSpacing="xs" striped withTableBorder>
+    <Section
+      title={t('pullRequests')}
+      count={state.github.pulls.length}
+      action={
+        <Tooltip label={t('refresh')}>
+          <ActionIcon
+            variant="subtle"
+            aria-label={t('refresh')}
+            onClick={() => dispatch({ type: 'github_refresh' })}
+            loading={state.githubLoading}
+          >
+            <IconRefresh size={16} />
+          </ActionIcon>
+        </Tooltip>
+      }
+    >
+      {state.pullsDescription && <Text size="sm" mb="md">{state.pullsDescription}</Text>}
+      <Table>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>PR</Table.Th>
-            <Table.Th>Assignees</Table.Th>
-            <Table.Th>Latest commit</Table.Th>
-            <Table.Th>Build commit</Table.Th>
-            <Table.Th>Created</Table.Th>
-            <Table.Th>Checks</Table.Th>
+            <Table.Th>{t('prNumber')}</Table.Th>
+            <Table.Th>{t('description')}</Table.Th>
+            <Table.Th>{t('author')}</Table.Th>
+            <Table.Th>{t('commit')}</Table.Th>
+            <Table.Th>{t('buildCommit')}</Table.Th>
+            <Table.Th>{t('created')}</Table.Th>
+            <Table.Th>{t('checks')}</Table.Th>
             <Table.Th></Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -65,21 +64,21 @@ export function PullTable({ state, dispatch }: PullTableProps) {
           {state.github.pulls.map((pull: Pull) => (
             <Table.Tr key={pull.number}>
               <Table.Td>
-                <PullRequest baseUrl={state.baseUrl} number={pull.number} />
-                <Box display="inline-block">
-                  <Anchor href={`${state.baseUrl}/pull/${pull.number}`} target="_blank">
-                    <Text truncate="end" maw={isMobile ? '200px' : '500px'}>
-                      {pull.title}
-                    </Text>
-                  </Anchor>
-                </Box>
+                <Anchor href={`${state.baseUrl}/pull/${pull.number}`} target="_blank" size="sm">
+                  {pull.number}
+                </Anchor>
+              </Table.Td>
+              <Table.Td maw={450}>
+                <Anchor href={`${state.baseUrl}/pull/${pull.number}`} target="_blank">
+                  <Text size="sm" truncate="end">{pull.title}</Text>
+                </Anchor>
               </Table.Td>
               <Table.Td>
-                {pull.assignees.map(assignee => (
-                  <Tooltip label={assignee.name} key={assignee.login}>
-                    <Avatar src={assignee.avatarUrl} alt={assignee.name} size="2rem" />
+                {pull.author && (
+                  <Tooltip label={pull.author.login}>
+                    <Avatar src={pull.author.avatarUrl} alt={pull.author.login} size="2rem" />
                   </Tooltip>
-                ))}
+                )}
               </Table.Td>
               <Table.Td>
                 <CommitHash baseUrl={state.baseUrl} commitHash={pull.commit.hash} />
@@ -100,15 +99,16 @@ export function PullTable({ state, dispatch }: PullTableProps) {
                   <Badge
                     variant="outline"
                     className="cursor-pointer"
+                    tt="capitalize"
                     color={statusColor(pull.status)}
                     leftSection={statusIcon(pull.status)}
                   >
-                    {pull.status}
+                    {pull.status.toLowerCase()}
                   </Badge>
                 </Anchor>
               </Table.Td>
-              <Table.Td ta="right">
-                <Flex gap="xs" justify="end" wrap="wrap">
+              <Table.Td>
+                <Flex gap="xs" justify="end">
                   <OpenButton state={state} commitHash={pull.commit.hash} />
                   {state.words.length > 0 && (
                     <RunButton
@@ -125,6 +125,6 @@ export function PullTable({ state, dispatch }: PullTableProps) {
           ))}
         </Table.Tbody>
       </Table>
-    </Card>
+    </Section>
   )
 }

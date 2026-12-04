@@ -1,4 +1,4 @@
-import { Anchor, Avatar, Badge, Button, Card, Flex, Table, Title, Text, Tooltip } from '@mantine/core';
+import { Anchor, Avatar, Badge, Button, Flex, Table, Text, Tooltip } from '@mantine/core';
 import { Action, Service, State } from './types';
 import React, { Dispatch } from 'react';
 import { getServiceUrl, isGitHubUser } from './util';
@@ -6,6 +6,8 @@ import { IconExternalLink, IconHandStop } from '@tabler/icons-react';
 import DateTime from './DateTime';
 import CommitHash from './CommitHash';
 import { PullRequest } from './PullRequest';
+import Section from './Section';
+import { t } from './translations';
 
 interface PullTableProps {
   state: State;
@@ -15,17 +17,17 @@ interface PullTableProps {
 function renderState(service: Service) {
   switch (service.state) {
     case 'running':
-      return <Badge variant="outline" color="green">Running</Badge>
+      return <Badge variant="outline" color="green" tt="none">{t('running')}</Badge>
     case 'pending':
-      return <Badge variant="outline" color="orange">Pending</Badge>
+      return <Badge variant="outline" color="orange" tt="none">{t('pending')}</Badge>
     case 'error':
       return (
         <Tooltip label={service.error}>
-          <Badge variant="outline" color="red">Error</Badge>
+          <Badge variant="outline" color="red" tt="none">{t('error')}</Badge>
         </Tooltip>
       );
     default:
-      return <Badge variant="outline" color="grey">Unknown</Badge>
+      return <Badge variant="outline" color="gray" tt="none">{t('unknown')}</Badge>
   }
 }
 
@@ -35,21 +37,15 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
   }
 
   return (
-    <Card withBorder mt="lg">
-      <Flex gap="md">
-        <Title order={2} mb="md">
-          Running services
-        </Title>
-        <Badge size="xl" variant="light">{state.services.length}</Badge>
-      </Flex>
-      <Table verticalSpacing="xs" horizontalSpacing="xs" striped withTableBorder>
+    <Section title={t('activeEnvironments')} count={state.services.length}>
+      <Table>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>URL</Table.Th>
-            <Table.Th>Creator</Table.Th>
-            <Table.Th>Commit</Table.Th>
-            <Table.Th>Created</Table.Th>
-            <Table.Th>State</Table.Th>
+            <Table.Th>{t('url')}</Table.Th>
+            <Table.Th>{t('startedBy')}</Table.Th>
+            <Table.Th>{t('commit')}</Table.Th>
+            <Table.Th>{t('created')}</Table.Th>
+            <Table.Th>{t('state')}</Table.Th>
             <Table.Th></Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -57,7 +53,7 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
           {state.services.map((service: Service) => (
             <Table.Tr key={service.name}>
               <Table.Td>
-                <Anchor href={getServiceUrl(service.name)} target="_blank">
+                <Anchor href={getServiceUrl(service.name)} target="_blank" size="sm">
                   {getServiceUrl(service.name)}
                 </Anchor>
               </Table.Td>
@@ -67,11 +63,11 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
                     <Avatar src={service.creator.avatar_url} alt={service.creator.name} size="2rem" />
                   </Tooltip>
                 ) : (
-                  <Text size="xs" c="dimmed">anonymous</Text>
+                  <Text size="xs" c="dimmed">{t('anonymous')}</Text>
                 )}
               </Table.Td>
               <Table.Td>
-                <Flex gap="sm">
+                <Flex gap="sm" align="center">
                   <CommitHash baseUrl={state.baseUrl} commitHash={service.executable.hash} />
                   {state.github.pulls
                     .filter((pull) => pull.commit.hash === service.executable.triggerHash)
@@ -89,7 +85,7 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
               </Table.Td>
               <Table.Td>{renderState(service)}</Table.Td>
               <Table.Td>
-                <Flex gap="xs" justify="end" wrap="wrap">
+                <Flex gap="xs" justify="end">
                   {(service.creator === state.user || state.isAdmin) && (
                     <Button
                       leftSection={<IconHandStop size={14} />}
@@ -100,7 +96,7 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
                         name: service.name,
                       })}
                     >
-                      Stop
+                      {t('stop')}
                     </Button>
                   )}
                   {service?.state === 'running' && (
@@ -113,7 +109,7 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
                       href={getServiceUrl(service.name)}
                       loading={service.state !== 'running'}
                     >
-                      Open
+                      {t('open')}
                     </Button>
                   )}
                 </Flex>
@@ -122,6 +118,6 @@ export function ServiceTable({ state, dispatch }: PullTableProps) {
           ))}
         </Table.Tbody>
       </Table>
-    </Card>
+    </Section>
   )
 }
