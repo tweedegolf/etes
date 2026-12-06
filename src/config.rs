@@ -3,7 +3,7 @@ use std::{collections::HashMap, env};
 use anyhow::Result;
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Config {
     // Page title and header
     pub title: String,
@@ -37,14 +37,28 @@ pub struct Config {
     pub admins: Vec<String>,
     // Maximum number of concurrent services
     pub max_services: usize,
+    // Maximum number of concurrent services started by one user
+    pub max_services_per_user: usize,
     // Port for the main HTTP server
     pub server_port: u16,
     // Port for the proxy server
     pub proxy_port: u16,
     // Branch names (besides the default branch) whose latest commit is shown
-    // in the top bar and whose executable is never cleaned up
+    // in the list of stable test versions and whose executable is never cleaned up
     #[serde(default)]
     pub branches: Vec<String>,
+    // Interface language: "en" or "nl"
+    pub language: String,
+    // Introduction text shown below the title, followed by an optional link
+    #[serde(default)]
+    pub intro: String,
+    #[serde(default)]
+    pub intro_link_text: String,
+    #[serde(default)]
+    pub intro_link_url: String,
+    // Text shown above the list of pull requests
+    #[serde(default)]
+    pub pulls_description: String,
 }
 
 impl Config {
@@ -53,13 +67,20 @@ impl Config {
 
         let config: Config = config::Config::builder()
             .set_default("max_services", 1000)?
+            .set_default("max_services_per_user", 20)?
             .set_default("server_port", 3000)?
             .set_default("proxy_port", 3001)?
+            .set_default("language", "en")?
             .add_source(config::File::with_name(&config_file))
             .add_source(
                 config::Environment::with_prefix("etes")
                     .try_parsing(true)
-                    .list_separator(" "),
+                    .list_separator(" ")
+                    // without these, every value from the environment is parsed as a list
+                    .with_list_parse_key("words")
+                    .with_list_parse_key("admins")
+                    .with_list_parse_key("branches")
+                    .with_list_parse_key("command_args"),
             )
             .build()?
             .try_deserialize()?;

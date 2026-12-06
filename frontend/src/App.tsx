@@ -1,4 +1,4 @@
-import { Alert, Box, Flex, MantineProvider, Title } from '@mantine/core';
+import { Alert, Anchor, Box, Flex, MantineProvider, Text, Title } from '@mantine/core';
 import { useEtes } from "./useEtes";
 import theme from './theme';
 import { PullTable } from './PullTable';
@@ -8,6 +8,7 @@ import Server from './Server';
 import { IconCircleX } from '@tabler/icons-react';
 import React, { useEffect } from 'react';
 import Commits from './Commits';
+import { t } from './translations';
 
 export function App() {
   const { state, dispatch, localDispatch } = useEtes();
@@ -18,43 +19,43 @@ export function App() {
 
   return (
     <MantineProvider theme={theme}>
-      <Box p="md" maw={1600} mx="auto" miw="968">
-        <Flex
-          justify="space-between"
-          align="center"
-          mb="lg"
-        >
-          <Flex
-            gap="md"
-            justify="flex-start"
-            align="center"
-            direction="row"
-          >
+      <Flex direction="column" gap={36} p="md" pb={80} maw={1600} mx="auto">
+        <Box component="header">
+          <Flex justify="space-between" align="start" gap="md" wrap="wrap">
             <Title c="darkblue" order={1}>{state.title}</Title>
+            <Server state={state} />
           </Flex>
-        </Flex>
-        <Flex gap="md" wrap="wrap">
-          <Commits state={state} dispatch={dispatch} />
-          <Releases state={state} dispatch={dispatch} />
-          <Server state={state} />
-        </Flex>
-        <Box>
+          {state.intro && (
+            <Text size="sm" maw={700} mt="md">
+              {state.intro}
+              {state.introLinkUrl && (
+                <>
+                  {' '}
+                  <Anchor href={state.introLinkUrl} target="_blank" c="#155eef" underline="always" inherit>
+                    {state.introLinkText || state.introLinkUrl} →
+                  </Anchor>
+                </>
+              )}
+            </Text>
+          )}
           {state.error && (
             <Alert
               icon={<IconCircleX size={16} />}
               color="red"
-              title="Error"
+              title={t('error')}
               onClose={() => localDispatch({ type: 'clear_error' })}
               withCloseButton
-              my="lg"
+              mt="lg"
             >
               {state.error}
             </Alert>
           )}
-          <PullTable state={state} dispatch={dispatch} />
-          <ServiceTable state={state} dispatch={dispatch} />
         </Box>
-      </Box>
+        <Releases state={state} dispatch={dispatch} />
+        <Commits state={state} dispatch={dispatch} />
+        <PullTable state={state} dispatch={dispatch} />
+        <ServiceTable state={state} dispatch={dispatch} />
+      </Flex>
     </MantineProvider >
   )
 }

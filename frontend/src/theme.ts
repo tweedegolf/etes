@@ -1,4 +1,4 @@
-import { createTheme, MantineColorsTuple } from '@mantine/core';
+import { createTheme, MantineColorsTuple, Table } from '@mantine/core';
 
 const darkblue: MantineColorsTuple = [
   '#e6eaef',
@@ -18,8 +18,23 @@ const theme = createTheme({
   primaryColor: 'darkblue',
   colors: {
     darkblue,
-  }
+  },
+  headings: {
+    sizes: {
+      h1: { fontSize: '34px', lineHeight: '1.3' },
+      h2: { fontSize: '26px', lineHeight: '1.35' },
+      h3: { fontSize: '22px', lineHeight: '1.4' },
+    },
+  },
+  components: {
+    Table: Table.extend({
+      defaultProps: {
+        horizontalSpacing: 24,
+        verticalSpacing: 10,
+        borderColor: '#d0d5dd',
+      },
+    }),
+  },
 });
-
 
 export default theme;

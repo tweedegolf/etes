@@ -9,3 +9,40 @@
 .cursor-default {
     cursor: default;
 }
+
+.mantine-Table-th {
+    background: #f9fafb;
+    height: 44px;
+    white-space: nowrap;
+}
+
+.mantine-Table-td {
+    height: 56px;
+}
+
+/* the last row is also closed by a border */
+.mantine-Table-table tbody tr:last-of-type {
+    border-bottom: 1px solid #d0d5dd;
+}
+
+/* the column with the long text is truncated */
+.fill-cell {
+    max-width: 500px;
+}
+
+/* below the md breakpoint tables are compact and the truncated column takes the remaining width */
+@media (max-width: 62em) {
+    .mantine-Table-table {
+        --table-horizontal-spacing: 8px !important;
+    }
+
+    .fill-cell {
+        max-width: 0;
+        width: 100%;
+    }
+}
+
+/* a badge in a table is never truncated, also not next to a column that takes the remaining width */
+.mantine-Table-td .mantine-Badge-label {
+    overflow: visible;
+}
