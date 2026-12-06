@@ -115,6 +115,7 @@ impl AppStateContainer {
     async fn spawn_workers(state: AppState) {
         tokio::spawn(monitor::send_updates(state.clone()));
         tokio::spawn(github::refresh_github_data(state.clone()));
+        tokio::spawn(github::refresh_github_data_periodically(state.clone()));
         tokio::spawn(services::start_and_stop_services(state.clone()));
     }
 }
@@ -153,8 +154,9 @@ async fn app(with_frontend: bool) -> Result<(AppState, Router)> {
         .with_state(state.clone());
 
     if with_frontend {
-        let index =
-            include_str!("../frontend/index.html").replace("%FAVICON%", &state.config.favicon);
+        let index = include_str!("../frontend/index.html")
+            .replace("%FAVICON%", &state.config.favicon)
+            .replace("%LANGUAGE%", &state.config.language);
         let frontend = spaxum::load!(&state.config.title).set_html_template(index);
         app = app.merge(frontend.router());
 

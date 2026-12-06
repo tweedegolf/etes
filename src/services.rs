@@ -1,6 +1,7 @@
 use anyhow::{Result, anyhow};
 use parking_lot::RwLock;
 use std::{collections::HashMap, sync::Arc, time::Duration};
+use tokio::sync::broadcast::error::RecvError;
 use tracing::{error, info};
 
 use crate::{
@@ -52,6 +53,20 @@ impl ServiceManager {
     ) -> anyhow::Result<String> {
         if self.services.read().contains_key(name) {
             return Err(anyhow::anyhow!("Service {} already exists!", name));
+        }
+
+        // One user can not take all the slots, and with that stop the services of others
+        let owned = self
+            .services
+            .read()
+            .values()
+            .filter(|service| service.user() == &creator)
+            .count();
+
+        if owned >= config.max_services_per_user {
+            return Err(anyhow::anyhow!(
+                "You already have {owned} running services, stop one first"
+            ));
         }
 
         info!("Starting service {name}");
@@ -280,7 +295,14 @@ impl ServiceManager {
 pub async fn start_and_stop_services(state: AppState) -> Result<()> {
     let mut receiver = state.channel.get_receiver();
 
-    while let Ok(event) = receiver.recv().await {
+    loop {
+        let event = match receiver.recv().await {
+            Ok(event) => event,
+            // a burst of events must not stop this worker
+            Err(RecvError::Lagged(_)) => continue,
+            Err(RecvError::Closed) => break,
+        };
+
         match event {
             Event::StopService { name, user } => {
                 let state = state.clone();
@@ -323,7 +345,7 @@ pub async fn start_and_stop_services(state: AppState) -> Result<()> {
 #[cfg(test)]
 mod test {
     use crate::{
-        AppState, AppStateContainer,
+        AppState, AppStateContainer, Config,
         events::{Event, ServiceState},
         executable::Executable,
         services::start_and_stop_services,
@@ -344,13 +366,18 @@ mod test {
             .await
             .unwrap();
 
-        let mut receiver = state.channel.get_receiver();
-
         state.services.update_executables().await;
 
         let job = tokio::task::spawn(start_and_stop_services(state.clone()));
 
         tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+
+        // a burst of more events than the channel holds must not stop the worker
+        for _ in 0..600 {
+            state.channel.send(Event::MemoryState { used: 0, total: 0 });
+        }
+
+        let mut receiver = state.channel.get_receiver();
 
         state.channel.send(Event::StartService {
             executable: (&executable).into(),
@@ -403,6 +430,28 @@ mod test {
         };
 
         assert_eq!(services.len(), 0);
+
+        // a user can not run more services than the limit per user, another user still can
+        let config = Config {
+            max_services_per_user: 1,
+            ..state.config.clone()
+        };
+        let frank = User::Anonymous("frank".to_string());
+        let erin = User::Anonymous("erin".to_string());
+        let add = async |name, user| {
+            state
+                .services
+                .add_service(name, &executable, user, String::new(), &config)
+                .await
+        };
+
+        assert!(add("one", frank.clone()).await.is_ok());
+        assert!(add("two", frank).await.is_err());
+        assert!(add("three", erin).await.is_ok());
+
+        for name in ["one", "three"] {
+            state.services.remove_service(name).unwrap().stop().unwrap();
+        }
 
         job.abort();
         let _ = job.await;

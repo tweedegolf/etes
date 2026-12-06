@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tooltip } from "@mantine/core";
+import { language } from './translations';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('sv-SE', {
   year: 'numeric',
@@ -11,27 +12,27 @@ const DATE_FORMAT = new Intl.DateTimeFormat('sv-SE', {
   hour12: false,
 });
 
+const RELATIVE_FORMAT = new Intl.RelativeTimeFormat(language);
+
 function timeAgo(date: Date): string {
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const seconds = Math.floor(diff / 1000);
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
   if (days > 0) {
-    return `${days} day${days > 1 ? 's' : ''} ago`;
+    return RELATIVE_FORMAT.format(-days, 'day');
   }
 
   if (hours > 0) {
-    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+    return RELATIVE_FORMAT.format(-hours, 'hour');
   }
 
   if (minutes > 0) {
-    return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    return RELATIVE_FORMAT.format(-minutes, 'minute');
   }
 
-  return `${seconds} second${seconds > 1 ? 's' : ''} ago`;
+  return RELATIVE_FORMAT.format(-seconds, 'second');
 }
 
 export default function DateTime({ date }: { date: string }) {
@@ -40,7 +41,7 @@ export default function DateTime({ date }: { date: string }) {
 
   return (
     <Tooltip label={full}>
-      <time dateTime={date} className="cursor-default">{timeAgo(new Date(date))}</time>
+      <time dateTime={date} className="cursor-default no-wrap">{timeAgo(new Date(date))}</time>
     </Tooltip>
   );
 }
