@@ -1,72 +1,12 @@
-import { Title, Text, Card, Anchor, Flex, Table, Tooltip } from '@mantine/core';
-import { Action, Commit, State } from "./types";
+import { Text, Anchor, Flex, Table } from '@mantine/core';
+import { Action, State } from "./types";
 import React, { Dispatch } from 'react';
 import DateTime from './DateTime';
 import CommitHash from './CommitHash';
 import { RunButton } from './RunButton';
 import { OpenButton } from './OpenButton';
-
-interface CommitCardProps {
-  title: string;
-  commit: Commit;
-  state: State;
-  dispatch: Dispatch<Action>;
-}
-
-export function CommitCard({ title, commit, state, dispatch }: CommitCardProps) {
-  return (
-    <Card withBorder>
-      <Flex direction="column" gap="sm">
-        <Title order={3}>
-          {title}
-        </Title>
-        <Table verticalSpacing="xs" horizontalSpacing="xs" maw="100%" striped withTableBorder>
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Th scope="row">Message</Table.Th>
-              <Table.Td maw="180px">
-                <Anchor href={commit.url} target="_blank" className="no-wrap">
-                  <Tooltip label={commit.message}>
-                    <Text size="sm" truncate="end">
-                      {commit.message}
-                    </Text>
-                  </Tooltip>
-                </Anchor>
-              </Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Th scope="row">Created</Table.Th>
-              <Table.Td>
-                <DateTime date={commit.date} />
-              </Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Th scope="row">Hash</Table.Th>
-              <Table.Td>
-                <CommitHash baseUrl={state.baseUrl} commitHash={commit.hash} />
-              </Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-        <Flex gap="xs" wrap="wrap" justify="end">
-          <OpenButton
-            state={state}
-            commitHash={commit.hash}
-          />
-          {state.words.length > 0 && (
-            <RunButton
-              commit={commit}
-              words={state.words}
-              services={state.services}
-              executables={state.executables}
-              dispatch={dispatch}
-            />
-          )}
-        </Flex>
-      </Flex>
-    </Card >
-  );
-}
+import Section from './Section';
+import { t } from './translations';
 
 interface CommitsProps {
   state: State;
@@ -75,26 +15,61 @@ interface CommitsProps {
 
 // Latest commit of the default branch, followed by the latest commit of each configured branch
 export default function Commits({ state, dispatch }: CommitsProps) {
+  const branches = [
+    ...state.github.commits.map((commit) => ({ name: state.github.defaultBranch, commit })),
+    // a configured branch that is also the default branch is only shown once
+    ...state.github.branches.filter((branch) => branch.name !== state.github.defaultBranch),
+  ];
+
+  if (branches.length === 0) {
+    return null;
+  }
+
   return (
-    <>
-      {state.github.commits.map((commit) => (
-        <CommitCard
-          key={commit.hash}
-          title="Main build"
-          commit={commit}
-          state={state}
-          dispatch={dispatch}
-        />
-      ))}
-      {state.github.branches.map((branch) => (
-        <CommitCard
-          key={branch.name}
-          title={`Branch: ${branch.name}`}
-          commit={branch.commit}
-          state={state}
-          dispatch={dispatch}
-        />
-      ))}
-    </>
+    <Section title={t('stableVersions')} count={branches.length}>
+      <Table>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>{t('branch')}</Table.Th>
+            <Table.Th visibleFrom="sm">{t('latestCommit')}</Table.Th>
+            <Table.Th visibleFrom="sm">{t('created')}</Table.Th>
+            <Table.Th visibleFrom="md">{t('commit')}</Table.Th>
+            <Table.Th></Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {branches.map(({ name, commit }) => (
+            <Table.Tr key={name}>
+              <Table.Td fw={700} className="no-wrap">{name}</Table.Td>
+              <Table.Td className="fill-cell" visibleFrom="sm">
+                <Anchor href={commit.url} target="_blank">
+                  <Text size="sm" truncate="end">{commit.message}</Text>
+                </Anchor>
+              </Table.Td>
+              <Table.Td visibleFrom="sm">
+                <DateTime date={commit.date} />
+              </Table.Td>
+              <Table.Td visibleFrom="md">
+                <CommitHash baseUrl={state.baseUrl} commitHash={commit.hash} />
+              </Table.Td>
+              <Table.Td>
+                <Flex gap="xs" justify="end">
+                  <OpenButton state={state} commitHash={commit.hash} />
+                  {state.words.length > 0 && (
+                    <RunButton
+                      commit={commit}
+                      words={state.words}
+                      services={state.services}
+                      executables={state.executables}
+                      dispatch={dispatch}
+                    />
+                  )}
+                </Flex>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Section>
   );
 }

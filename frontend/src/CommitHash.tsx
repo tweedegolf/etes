@@ -1,5 +1,5 @@
 import React from 'react';
-import { Anchor, Code, Tooltip } from "@mantine/core";
+import { Anchor, Text, Tooltip } from "@mantine/core";
 
 export default function CommitHash({ baseUrl, commitHash }: { baseUrl: string, commitHash: string }) {
   return (
@@ -9,9 +9,9 @@ export default function CommitHash({ baseUrl, commitHash }: { baseUrl: string, c
       mr="sm"
     >
       <Tooltip label={commitHash}>
-        <Code className="commit">
+        <Text span ff="monospace" size="xs">
           {commitHash.slice(0, 8)}
-        </Code>
+        </Text>
       </Tooltip>
     </Anchor>
   );

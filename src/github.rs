@@ -40,6 +40,8 @@ pub struct Release {
     url: String,
     tag_name: String,
     created_at: DateTime<Utc>,
+    description: Option<String>,
+    is_prerelease: bool,
     commit: Commit,
 }
 
@@ -52,10 +54,9 @@ pub struct Branch {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct Assignee {
+pub struct Author {
     avatar_url: String,
     login: String,
-    name: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -65,7 +66,8 @@ pub struct Pull {
     created_at: DateTime<Utc>,
     is_draft: bool,
     title: String,
-    assignees: Vec<Assignee>,
+    // None when the author's account was deleted
+    author: Option<Author>,
     status: WorkflowStatus,
     commit: Commit,
 }
@@ -104,6 +106,7 @@ impl GitHubStateManager {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GitHubState {
+    default_branch: String,
     commits: Vec<Commit>,
     branches: Vec<Branch>,
     releases: Vec<Release>,
@@ -124,7 +127,9 @@ impl GitHubState {
             .header("User-Agent", "etes")
             .header("Authorization", format!("Bearer {}", config.github_token))
             .send()
-            .await?;
+            .await?
+            // an invalid token gives a 401 without `data`, report the status instead of a decode error
+            .error_for_status()?;
 
         let root: GraphRoot = response.json().await?;
 
@@ -163,6 +168,8 @@ impl GitHubState {
         let mut releases = Vec::new();
         let mut commits = Vec::new();
         let mut branches = Vec::new();
+
+        let default_branch = root.data.repository.default_branch_ref.name;
 
         for edge in root.data.repository.default_branch_ref.target.history.edges {
             let node = edge.node;
@@ -209,6 +216,8 @@ impl GitHubState {
                 url: node.url,
                 created_at: node.created_at,
                 tag_name: node.tag_name,
+                description: node.description,
+                is_prerelease: node.is_prerelease,
                 commit: Commit {
                     date: commit.authored_date,
                     hash: commit.oid,
@@ -226,20 +235,13 @@ impl GitHubState {
             if let Some(status_check_rollup) = node.status_check_rollup {
                 let commit = status_check_rollup.commit;
 
-                let assignees = node
-                    .assignees
-                    .edges
-                    .into_iter()
-                    .map(|edge| edge.node)
-                    .collect();
-
                 let pull = Pull {
                     number: node.number,
                     created_at: node.created_at,
                     is_draft: node.is_draft,
                     title: node.title,
+                    author: node.author,
                     status: status_check_rollup.state,
-                    assignees,
                     commit: Commit {
                         date: commit.authored_date,
                         hash: commit.oid,
@@ -253,6 +255,7 @@ impl GitHubState {
         }
 
         Ok(GitHubState {
+            default_branch,
             commits,
             branches,
             releases,
@@ -294,6 +297,7 @@ structstruck::strike! {
         data: struct Data {
             repository: struct Repository {
                 default_branch_ref: struct DefaultBranchRefs {
+                    name: String,
                     target: struct DefaultBranchTarget {
                         history: struct DefaultBranchHistory {
                             edges: Vec<struct BranchEdge {
@@ -322,6 +326,8 @@ structstruck::strike! {
                             name: String,
                             url: String,
                             tag_name: String,
+                            description: Option<String>,
+                            is_prerelease: bool,
                             tag_commit: struct TagCommit {
                                 oid: CommitHash,
                                 authored_date: DateTime<Utc>,
@@ -336,11 +342,7 @@ structstruck::strike! {
                             is_draft: bool,
                             number: i64,
                             title: String,
-                            assignees: struct AssigneesEdges {
-                                edges: Vec<struct AssigneesEdge {
-                                    node: Assignee,
-                                }>,
-                            },
+                            author: Option<Author>,
                             status_check_rollup: Option<pub struct StatusCheckRollup {
                                 pub commit: struct CheckCommit {
                                     pub authored_date: DateTime<Utc>,
@@ -383,6 +385,20 @@ pub async fn refresh_github_data(state: AppState) -> Result<()> {
     Ok(())
 }
 
+// Refresh GitHub data every 30 minutes, the data fetched at startup covers the first period
+pub async fn refresh_github_data_periodically(state: AppState) {
+    loop {
+        tokio::time::sleep(std::time::Duration::from_secs(30 * 60)).await;
+
+        match state.github.update(state.config).await {
+            Ok(_) => state.channel.send(Event::GithubState {
+                payload: state.github.get_state(),
+            }),
+            Err(e) => tracing::warn!("Failed to refresh GitHub data: {e}"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -412,7 +428,7 @@ mod tests {
         let root: GraphRoot = serde_json::from_value(serde_json::json!({
             "data": {
                 "repository": {
-                    "defaultBranchRef": { "target": { "history": { "edges": [] } } },
+                    "defaultBranchRef": { "name": "main", "target": { "history": { "edges": [] } } },
                     "branch_0": {
                         "name": "develop",
                         "target": {
