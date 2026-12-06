@@ -48,7 +48,8 @@ pub struct Release {
     url: String,
     tag_name: String,
     created_at: DateTime<Utc>,
-    description: Option<String>,
+    // release notes rendered to sanitized HTML by GitHub
+    description_html: Option<String>,
     is_prerelease: bool,
     commit: Commit,
 }
@@ -145,7 +146,7 @@ impl GitHubState {
     }
 
     // Commit hashes that should keep their executable: the latest default branch
-    // commit, the latest commit of each configured branch, releases and pull
+    // commits, the latest commit of each configured branch, releases and pull
     // requests with check status success
     pub fn get_commit_hashes(&self) -> Vec<String> {
         self.commits
@@ -224,7 +225,7 @@ impl GitHubState {
                 url: node.url,
                 created_at: node.created_at,
                 tag_name: node.tag_name,
-                description: node.description,
+                description_html: node.description_html,
                 is_prerelease: node.is_prerelease,
                 commit: Commit {
                     date: commit.authored_date,
@@ -334,7 +335,8 @@ structstruck::strike! {
                             name: String,
                             url: String,
                             tag_name: String,
-                            description: Option<String>,
+                            #[serde(rename = "descriptionHTML")]
+                            description_html: Option<String>,
                             is_prerelease: bool,
                             tag_commit: struct TagCommit {
                                 oid: CommitHash,
@@ -465,7 +467,15 @@ mod tests {
                         }
                     },
                     "branch_1": null,
-                    "releases": { "edges": [] },
+                    "releases": { "edges": [{ "node": {
+                        "name": "v1",
+                        "url": "https://github.com/x/y/releases/v1",
+                        "tagName": "v1",
+                        "createdAt": "2026-01-01T00:00:00Z",
+                        "descriptionHTML": "<p>Notes</p>",
+                        "isPrerelease": false,
+                        "tagCommit": { "oid": "b".repeat(40), "authoredDate": "2026-01-01T00:00:00Z" }
+                    } }] },
                     "pullRequests": { "edges": [] }
                 }
             }
@@ -479,6 +489,13 @@ mod tests {
         assert_eq!(state.branches.len(), 1);
         assert_eq!(state.branches[0].name, "develop");
         assert_eq!(state.branches[0].commit.hash, "a".repeat(40));
-        assert_eq!(state.get_commit_hashes(), vec!["a".repeat(40)]);
+        assert_eq!(
+            state.releases[0].description_html.as_deref(),
+            Some("<p>Notes</p>")
+        );
+        assert_eq!(
+            state.get_commit_hashes(),
+            vec!["a".repeat(40), "b".repeat(40)]
+        );
     }
 }

@@ -25,7 +25,7 @@ export interface Release {
   url: string;
   tagName: string,
   createdAt: string;
-  description?: string | null;
+  descriptionHtml?: string | null;
   isPrerelease: boolean;
   commit: Commit;
 }

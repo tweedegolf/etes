@@ -4,7 +4,7 @@ query {
       name
       target{
         ... on Commit{
-          history(first:1){
+          history(first:2){
             edges{
               node{
                 ... on Commit{
@@ -21,7 +21,7 @@ query {
     }
     $branches
     releases(
-      first: 1
+      first: 3
       orderBy: {field: CREATED_AT, direction: DESC}
     ) {
       edges {
@@ -30,7 +30,7 @@ query {
           url
           tagName
           createdAt
-          description
+          descriptionHTML
           isPrerelease
           tagCommit {
           	oid

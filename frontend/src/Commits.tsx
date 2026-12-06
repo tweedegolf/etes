@@ -13,12 +13,17 @@ interface CommitsProps {
   dispatch: Dispatch<Action>;
 }
 
-// Latest commit of the default branch, followed by the latest commit of each configured branch
+// Latest commits of the default branch, followed by the latest commit of each
+// configured branch and the releases before the latest one (shown in Releases)
 export default function Commits({ state, dispatch }: CommitsProps) {
   const branches = [
     ...state.github.commits.map((commit) => ({ name: state.github.defaultBranch, commit })),
     // a configured branch that is also the default branch is only shown once
     ...state.github.branches.filter((branch) => branch.name !== state.github.defaultBranch),
+    ...state.github.releases.slice(1).map((release) => ({
+      name: release.tagName,
+      commit: { ...release.commit, date: release.createdAt, message: release.name || release.tagName, url: release.url },
+    })),
   ];
 
   if (branches.length === 0) {
@@ -39,7 +44,7 @@ export default function Commits({ state, dispatch }: CommitsProps) {
         </Table.Thead>
         <Table.Tbody>
           {branches.map(({ name, commit }) => (
-            <Table.Tr key={name}>
+            <Table.Tr key={`${name}-${commit.hash}`}>
               <Table.Td fw={700} className="no-wrap">{name}</Table.Td>
               <Table.Td className="fill-cell" visibleFrom="sm">
                 <Anchor href={commit.url} target="_blank">

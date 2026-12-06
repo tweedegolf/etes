@@ -46,3 +46,24 @@
 .mantine-Table-td .mantine-Badge-label {
     overflow: visible;
 }
+
+.release-description {
+    overflow-wrap: anywhere;
+}
+
+/* headings in a release description have the size of the text and are only set apart in bold */
+.release-description :is(h1, h2, h3, h4, h5, h6) {
+    font: inherit;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* a collapsed release description is cut off after about four lines of text */
+.release-description:not([data-expanded]) {
+    max-height: 4lh;
+    overflow: hidden;
+}
+
+.release-description-toggle {
+    align-self: flex-start;
+}

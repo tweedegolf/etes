@@ -1,6 +1,6 @@
-import { Title, Text, Anchor, Flex, Badge } from '@mantine/core';
+import { Title, Text, Anchor, Flex, Badge, Typography } from '@mantine/core';
 import { Action, State } from "./types";
-import React, { Dispatch } from 'react';
+import React, { Dispatch, useState } from 'react';
 import DateTime from './DateTime';
 import { RunButton } from './RunButton';
 import { OpenButton } from './OpenButton';
@@ -13,6 +13,9 @@ interface ReleasesProps {
 }
 
 export default function Releases({ state, dispatch }: ReleasesProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+
   if (state.github.releases.length === 0) {
     return null;
   }
@@ -20,7 +23,8 @@ export default function Releases({ state, dispatch }: ReleasesProps) {
   return (
     <Section title={t('latestVersion')}>
       <Flex direction="column" gap="xs" maw={700}>
-        {state.github.releases.map((release) => (
+        {/* only the latest release, older releases are listed in Commits */}
+        {state.github.releases.slice(0, 1).map((release) => (
           <Flex key={release.tagName} direction="column" gap="md" p="md" bg="#e7eef9">
             <Flex direction="column" gap="xs">
               <Flex gap="xs" align="center" wrap="wrap">
@@ -34,9 +38,29 @@ export default function Releases({ state, dispatch }: ReleasesProps) {
                   <DateTime date={release.createdAt} />
                 </Text>
               </Flex>
-              {release.description && (
-                // shortcut: release notes are shown as plain text, render markdown when releases need formatting
-                <Text size="sm" lineClamp={6} style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{release.description}</Text>
+              {release.descriptionHtml && (
+                <>
+                  {/* HTML rendered and sanitized by GitHub, collapsed to about four lines in index.css */}
+                  <Typography
+                    // measured while collapsed, the toggle is only shown when text is cut off
+                    ref={(el: HTMLDivElement | null) => { if (el && !expanded) setOverflows(el.scrollHeight > el.clientHeight); }}
+                    className="release-description"
+                    data-expanded={expanded || undefined}
+                    fz="sm"
+                    dangerouslySetInnerHTML={{ __html: release.descriptionHtml }}
+                  />
+                  {overflows && <Anchor
+                    component="button"
+                    className="release-description-toggle"
+                    size="sm"
+                    c="#155eef"
+                    underline="always"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {t(expanded ? 'showLess' : 'showMore')}
+                  </Anchor>}
+                </>
               )}
             </Flex>
             <Flex gap="xs" wrap="wrap">
