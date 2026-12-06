@@ -1,0 +1,83 @@
+const en = {
+  liveUpdates: 'Live updates',
+  connected: 'Connected',
+  disconnected: 'Disconnected',
+  memoryUsage: 'Memory usage',
+  login: 'Log in with GitHub',
+  logout: 'Log out',
+  error: 'Error',
+  latestVersion: 'Latest version',
+  prerelease: 'Pre-release',
+  allReleases: 'All official releases and downloads',
+  stableVersions: 'Stable test versions',
+  branch: 'Branch',
+  latestCommit: 'Latest commit',
+  created: 'Created',
+  commit: 'Commit',
+  pullRequests: 'Pull requests',
+  refresh: 'Refresh',
+  prNumber: 'PR #',
+  description: 'Description',
+  author: 'Author',
+  buildCommit: 'Build commit',
+  checks: 'Checks',
+  activeEnvironments: 'Active environments',
+  url: 'URL',
+  startedBy: 'Started by',
+  anonymous: 'anonymous',
+  state: 'State',
+  running: 'Running',
+  pending: 'Pending',
+  unknown: 'Unknown',
+  start: 'Start',
+  open: 'View',
+  stop: 'Stop',
+  notFound: 'Not found',
+};
+
+const nl: typeof en = {
+  liveUpdates: 'Live updates',
+  connected: 'Verbonden',
+  disconnected: 'Niet verbonden',
+  memoryUsage: 'Memory usage',
+  login: 'Inloggen met Github',
+  logout: 'Afmelden',
+  error: 'Fout',
+  latestVersion: 'Laatste versie',
+  prerelease: 'Pre-release',
+  allReleases: 'Alle officiële releases en downloads',
+  stableVersions: 'Stabiele testversies',
+  branch: 'Branch',
+  latestCommit: 'Laatste commit',
+  created: 'Gemaakt',
+  commit: 'Commit',
+  pullRequests: 'Pull requests',
+  refresh: 'Vernieuwen',
+  prNumber: 'PR #',
+  description: 'Omschrijving',
+  author: 'Auteur',
+  buildCommit: 'Build commit',
+  checks: 'Checks',
+  activeEnvironments: 'Actieve omgevingen',
+  url: 'URL',
+  startedBy: 'Gestart door',
+  anonymous: 'anoniem',
+  state: 'Status',
+  running: 'Actief',
+  pending: 'Wordt gestart',
+  unknown: 'Onbekend',
+  start: 'Opstarten',
+  open: 'Bekijken',
+  stop: 'Stoppen',
+  notFound: 'Niet gevonden',
+};
+
+const translations = { en, nl };
+
+// The server renders the configured language into the lang attribute of the page
+const lang = document.documentElement.lang;
+export const language: keyof typeof translations = lang in translations ? lang as keyof typeof translations : 'en';
+
+export function t(key: keyof typeof en): string {
+  return translations[language][key];
+}

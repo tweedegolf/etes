@@ -153,8 +153,9 @@ async fn app(with_frontend: bool) -> Result<(AppState, Router)> {
         .with_state(state.clone());
 
     if with_frontend {
-        let index =
-            include_str!("../frontend/index.html").replace("%FAVICON%", &state.config.favicon);
+        let index = include_str!("../frontend/index.html")
+            .replace("%FAVICON%", &state.config.favicon)
+            .replace("%LANGUAGE%", &state.config.language);
         let frontend = spaxum::load!(&state.config.title).set_html_template(index);
         app = app.merge(frontend.router());
 

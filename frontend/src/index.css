@@ -9,3 +9,18 @@
 .cursor-default {
     cursor: default;
 }
+
+.mantine-Table-th {
+    background: #f9fafb;
+    height: 44px;
+    white-space: nowrap;
+}
+
+.mantine-Table-td {
+    height: 56px;
+}
+
+/* the last row is also closed by a border */
+.mantine-Table-table tbody tr:last-of-type {
+    border-bottom: 1px solid #d0d5dd;
+}
