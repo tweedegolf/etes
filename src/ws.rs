@@ -6,6 +6,7 @@ use axum::{
     http::HeaderMap,
     response::IntoResponse,
 };
+use tokio::sync::broadcast::error::RecvError;
 use tracing::{error, info, warn};
 
 use crate::{
@@ -69,7 +70,14 @@ async fn handle_socket(mut socket: WebSocket, user: User, state: AppState, schem
                     }
                 }
             }
-            Ok(event) = receiver.recv() => {
+            event = receiver.recv() => {
+                let event = match event {
+                    Ok(event) => event,
+                    // a burst of events must not pause the updates for this client
+                    Err(RecvError::Lagged(_)) => continue,
+                    Err(RecvError::Closed) => break,
+                };
+
                 if event.should_forward(&user) && let Ok(msg) = serde_json::to_string(&event) && let Err(e) = socket.send(Message::Text(msg.into())).await {
                             warn!("Socket error {e}, user {user}");
                             break;

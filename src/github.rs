@@ -3,9 +3,17 @@ use chrono::{DateTime, Utc};
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use tokio::sync::broadcast::error::RecvError;
 
 use crate::{AppState, Config, events::Event};
+
+// Minimum time between two fetches requested by users
+const REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
 pub type CommitHash = String;
 
@@ -361,11 +369,29 @@ structstruck::strike! {
 // Refresh GitHub data when requested
 pub async fn refresh_github_data(state: AppState) -> Result<()> {
     let mut receiver = state.channel.get_receiver();
+    let mut last_fetch: Option<Instant> = None;
 
-    while let Ok(event) = receiver.recv().await {
+    loop {
+        let event = match receiver.recv().await {
+            Ok(event) => event,
+            // a burst of events must not stop this worker
+            Err(RecvError::Lagged(_)) => continue,
+            Err(RecvError::Closed) => break,
+        };
+
         let Event::GithubRefresh { user } = event else {
             continue;
         };
+
+        // every fetch uses the API quota of the token, in between the current data is sent
+        if last_fetch.is_some_and(|fetch| fetch.elapsed() < REFRESH_INTERVAL) {
+            state.channel.send(Event::GithubState {
+                payload: state.github.get_state(),
+            });
+            continue;
+        }
+
+        last_fetch = Some(Instant::now());
 
         match state.github.update(state.config).await {
             Ok(_) => {
@@ -388,7 +414,7 @@ pub async fn refresh_github_data(state: AppState) -> Result<()> {
 // Refresh GitHub data every 30 minutes, the data fetched at startup covers the first period
 pub async fn refresh_github_data_periodically(state: AppState) {
     loop {
-        tokio::time::sleep(std::time::Duration::from_secs(30 * 60)).await;
+        tokio::time::sleep(Duration::from_secs(30 * 60)).await;
 
         match state.github.update(state.config).await {
             Ok(_) => state.channel.send(Event::GithubState {

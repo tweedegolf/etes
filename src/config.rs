@@ -3,7 +3,7 @@ use std::{collections::HashMap, env};
 use anyhow::Result;
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Config {
     // Page title and header
     pub title: String,
@@ -37,6 +37,8 @@ pub struct Config {
     pub admins: Vec<String>,
     // Maximum number of concurrent services
     pub max_services: usize,
+    // Maximum number of concurrent services started by one user
+    pub max_services_per_user: usize,
     // Port for the main HTTP server
     pub server_port: u16,
     // Port for the proxy server
@@ -65,6 +67,7 @@ impl Config {
 
         let config: Config = config::Config::builder()
             .set_default("max_services", 1000)?
+            .set_default("max_services_per_user", 20)?
             .set_default("server_port", 3000)?
             .set_default("proxy_port", 3001)?
             .set_default("language", "en")?

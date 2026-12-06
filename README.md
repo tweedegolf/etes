@@ -43,14 +43,15 @@ Environment variables overwrite any options from the configuration file and shou
 - `session_key`: Session key for cookies
 - `api_key`: API key for binary uploads
 - `command_args`: Arguments passed to the binary, use {port} to interpolate the port number
-- `command_env`: Environment variables passed to the binary
+- `command_env`: Environment variables passed to the binary, on top of the environment of etes itself without its `ETES_` variables
 - `favicon`: Emoji favicon or letter
 - `words`: List of words to combine into a unique service name
 - `admins`: Github user names / handles of admins
 
 ### Optional configuration values
 
-- `max_services`: Maximum number of concurrent services (default: 1000)
+- `max_services`: Maximum number of concurrent services, the oldest is stopped when a new one is started above this number (default: 1000)
+- `max_services_per_user`: Maximum number of concurrent services started by one user (default: 20)
 - `server_port`: Port for the main HTTP server (default: 3000)
 - `proxy_port`: Port for the proxy server (default: 3001)
 - `language`: Interface language, `en` or `nl` (default: `en`)

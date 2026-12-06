@@ -108,7 +108,20 @@ impl Service {
         env.insert("BASE_URL".to_string(), base_url);
 
         // start the service / run the command
-        let mut child = match Command::new(self.executable.path())
+        let mut command = Command::new(self.executable.path());
+
+        // the configuration of etes itself (tokens, keys) is not passed on to the service
+        for (key, _) in std::env::vars_os() {
+            if key
+                .to_string_lossy()
+                .to_ascii_uppercase()
+                .starts_with("ETES_")
+            {
+                command.env_remove(key);
+            }
+        }
+
+        let mut child = match command
             .args(args)
             .envs(env)
             .stderr(std::process::Stdio::inherit())
