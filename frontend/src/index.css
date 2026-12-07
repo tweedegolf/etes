@@ -25,20 +25,23 @@
     border-bottom: 1px solid #d0d5dd;
 }
 
-/* the column with the long text is truncated */
+/* the column with the long text is truncated and takes the remaining width,
+   so a table is never wider than the page */
 .fill-cell {
-    max-width: 500px;
+    max-width: 0;
+    width: 100%;
 }
 
-/* below the md breakpoint tables are compact and the truncated column takes the remaining width */
+/* tables get more compact when there is less room for the truncated column */
+@media (max-width: 88em) {
+    .mantine-Table-table {
+        --table-horizontal-spacing: 12px !important;
+    }
+}
+
 @media (max-width: 62em) {
     .mantine-Table-table {
         --table-horizontal-spacing: 8px !important;
-    }
-
-    .fill-cell {
-        max-width: 0;
-        width: 100%;
     }
 }
 

@@ -21,7 +21,7 @@ query {
     }
     $branches
     releases(
-      first: 3
+      first: 2
       orderBy: {field: CREATED_AT, direction: DESC}
     ) {
       edges {

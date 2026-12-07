@@ -23,7 +23,7 @@ export default function Releases({ state, dispatch }: ReleasesProps) {
   return (
     <Section title={t('latestVersion')}>
       <Flex direction="column" gap="xs" maw={700}>
-        {/* only the latest release, older releases are listed in Commits */}
+        {/* only the latest release, the stable versions table in Commits lists more */}
         {state.github.releases.slice(0, 1).map((release) => (
           <Flex key={release.tagName} direction="column" gap="md" p="md" bg="#e7eef9">
             <Flex direction="column" gap="xs">

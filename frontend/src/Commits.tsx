@@ -1,5 +1,5 @@
 import { Text, Anchor, Flex, Table } from '@mantine/core';
-import { Action, State } from "./types";
+import { Action, Branch, State } from "./types";
 import React, { Dispatch } from 'react';
 import DateTime from './DateTime';
 import CommitHash from './CommitHash';
@@ -13,25 +13,36 @@ interface CommitsProps {
   dispatch: Dispatch<Action>;
 }
 
-// Latest commits of the default branch, followed by the latest commit of each
-// configured branch and the releases before the latest one (shown in Releases)
+// Stable versions: the latest release and the configured branches, or all
+// releases when no branches are configured. Latest versions: the default branch.
 export default function Commits({ state, dispatch }: CommitsProps) {
-  const branches = [
-    ...state.github.commits.map((commit) => ({ name: state.github.defaultBranch, commit })),
-    // a configured branch that is also the default branch is only shown once
-    ...state.github.branches.filter((branch) => branch.name !== state.github.defaultBranch),
-    ...state.github.releases.slice(1).map((release) => ({
-      name: release.tagName,
-      commit: { ...release.commit, date: release.createdAt, message: release.name || release.tagName, url: release.url },
-    })),
-  ];
+  // a configured branch that is also the default branch is only listed under latest versions
+  const branches = state.github.branches.filter((branch) => branch.name !== state.github.defaultBranch);
+  const releases = state.github.releases.slice(0, branches.length > 0 ? 1 : undefined).map((release) => ({
+    name: release.tagName,
+    commit: { ...release.commit, date: release.createdAt, message: release.name || release.tagName, url: release.url },
+  }));
 
-  if (branches.length === 0) {
+  return (
+    <>
+      <CommitTable title={t('stableVersions')} rows={[...releases, ...branches]} state={state} dispatch={dispatch} />
+      <CommitTable
+        title={t('latestVersions')}
+        rows={state.github.commits.map((commit) => ({ name: state.github.defaultBranch, commit }))}
+        state={state}
+        dispatch={dispatch}
+      />
+    </>
+  );
+}
+
+function CommitTable({ title, rows, state, dispatch }: CommitsProps & { title: string, rows: Branch[] }) {
+  if (rows.length === 0) {
     return null;
   }
 
   return (
-    <Section title={t('stableVersions')} count={branches.length}>
+    <Section title={title} count={rows.length}>
       <Table>
         <Table.Thead>
           <Table.Tr>
@@ -43,7 +54,7 @@ export default function Commits({ state, dispatch }: CommitsProps) {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {branches.map(({ name, commit }) => (
+          {rows.map(({ name, commit }) => (
             <Table.Tr key={`${name}-${commit.hash}`}>
               <Table.Td fw={700} className="no-wrap">{name}</Table.Td>
               <Table.Td className="fill-cell" visibleFrom="sm">
